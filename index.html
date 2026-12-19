@@ -11,49 +11,282 @@
   <meta name="apple-mobile-web-app-title" content="Click" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <script src="https://cloudflare.com"></script>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
-    body { background: #111; color: #fff; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
-    
-    /* Navigation */
-    nav { display: flex; background: #1a1a1a; border-bottom: 1px solid #333; }
-    nav button { flex: 1; padding: 14px; background: none; border: none; color: #888; font-weight: 600; font-size: 15px; cursor: pointer; }
-    nav button.active { color: #ff9f1c; border-bottom: 2px solid #ff9f1c; }
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+        
+        /* Matte Charcoal & Warm Cream Base */
+        body {
+        background: #18181a;
+        color: #ede8dc;
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        }
+        
+        /* Navigation Rail */
+        nav {
+        display: flex;
+        background: #202023;
+        border-bottom: 1px solid #303034;
+        z-index: 10;
+        }
+        nav button {
+        flex: 1;
+        padding: 14px;
+        background: none;
+        border: none;
+        color: #82807a;
+        font-weight: 700;
+        font-size: 13px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        cursor: pointer;
+        }
+        nav button.active {
+        color: #ff9f1c;
+        border-bottom: 2px solid #ff9f1c;
+        }
 
-    /* Views */
-    .view { display: none; flex: 1; flex-direction: column; overflow-y: auto; }
-    .view.active { display: flex; }
+        /* Views */
+        .view { display: none; flex: 1; flex-direction: column; overflow-y: auto; position: relative; }
+        .view.active { display: flex; }
 
-    /* Camera Page */
-    #camera-container { position: relative; flex: 1; background: #000; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-    #viewfinder { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+        /* Camera Viewfinder */
+        #camera-container {
+        position: relative;
+        flex: 1;
+        background: #111112;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        }
+        #viewfinder { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+        #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity 0.15s ease-out; }
 
-    #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity 0.15s ease-out; }
-    
-    .controls { background: #1a1a1a; padding: 16px; display: flex; flex-direction: column; gap: 16px; align-items: center; }
-    .camera-switcher { display: flex; gap: 8px; background: #262626; padding: 4px; border-radius: 20px; }
-    .cam-btn { padding: 8px 14px; border-radius: 16px; border: none; background: transparent; color: #aaa; font-size: 13px; font-weight: 600; cursor: pointer; }
-    .cam-btn.active { background: #ff9f1c; color: #111; }
+        /* Subtle Optical Viewfinder Corner Brackets */
+        .vf-bracket {
+        position: absolute;
+        width: 18px;
+        height: 18px;
+        border-color: rgba(237, 232, 220, 0.35);
+        border-style: solid;
+        pointer-events: none;
+        }
+        .vf-tl { top: 18px; left: 18px; border-width: 1.5px 0 0 1.5px; }
+        .vf-tr { top: 18px; right: 18px; border-width: 1.5px 1.5px 0 0; }
+        .vf-bl { bottom: 18px; left: 18px; border-width: 0 0 1.5px 1.5px; }
+        .vf-br { bottom: 18px; right: 18px; border-width: 0 1.5px 1.5px 0; }
 
-    .shutter-row { display: flex; align-items: center; justify-content: space-around; width: 100%; }
-    #shutter { width: 68px; height: 68px; border-radius: 50%; border: 4px solid #fff; background: #ff9f1c; cursor: pointer; }
-    #shutter:active { transform: scale(0.92); }
-    #flip-btn { background: #262626; color: #fff; border: none; padding: 10px 14px; border-radius: 12px; font-size: 13px; cursor: pointer; }
+        /* Recessed Hardware Control Bar */
+        .controls {
+        background: #202023;
+        padding: 18px 22px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-top: 1px solid #303034;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        }
 
-    /* Rolls Gallery Page */
-    #rolls-list { padding: 16px; display: flex; flex-direction: column; gap: 20px; }
-    .roll-card { background: #1c1c1c; border-radius: 12px; padding: 16px; border: 1px solid #2e2e2e; }
-    .roll-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .roll-title { font-size: 16px; font-weight: 700; }
-    .roll-count { font-size: 13px; color: #aaa; }
-    
-    .developing-badge { display: inline-flex; align-items: center; gap: 6px; background: #2a2115; color: #ff9f1c; padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; }
-    .download-btn { background: #ff9f1c; color: #111; border: none; padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; }
-    
-    .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; }
-    .photo-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; }
-    .empty-state { text-align: center; color: #777; margin-top: 40px; }
-  </style>
+        /* Tactile Metal & Orange Shutter Button */
+        #shutter {
+        width: 70px;
+        height: 70px;
+        border-radius: 50%;
+        border: 4px solid #3a3a3f;
+        background: radial-gradient(circle at 35% 35%, #e7e5e1, #c5c3be);
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6), inset 0 1px 2px rgba(255, 255, 255, 0.45);
+        cursor: pointer;
+        transition: transform 0.1s;
+        }
+        #shutter:active { transform: scale(0.92); }
+
+        /* Recessed Plastic Flip Button */
+        .control-btn {
+        background: #28282c;
+        color: #ede8dc;
+        border: 1px solid #3b3b40;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        padding: 10px 14px;
+        border-radius: 10px;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.6px;
+        text-transform: uppercase;
+        cursor: pointer;
+        min-width: 74px;
+        }
+        .control-btn:active { background: #222225; transform: translateY(1px); }
+
+        /* Mini Active Camera Button */
+        #open-shelf-btn {
+        background: none; border: none; padding: 0; cursor: pointer;
+        display: flex; align-items: center; justify-content: center;
+        transition: transform 0.15s;
+        }
+        #open-shelf-btn:active { transform: scale(0.92); }
+
+        .mini-cam-body {
+        width: 74px; height: 46px; border-radius: 8px; position: relative;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.65), inset 0 1px 1px rgba(255,255,255,0.25);
+        display: flex; align-items: center; justify-content: center;
+        border: 1.5px solid #3b3b40;
+        }
+        .mini-cam-grip {
+        position: absolute; left: 5px; top: 7px; bottom: 7px; width: 10px;
+        background: repeating-linear-gradient(0deg, rgba(0,0,0,0.4), rgba(0,0,0,0.4) 2px, transparent 2px, transparent 4px);
+        border-radius: 2px;
+        }
+        .mini-cam-flash { position: absolute; top: 5px; left: 20px; width: 11px; height: 6px; background: #e0f2fe; border-radius: 2px; }
+        .mini-cam-vf { position: absolute; top: 5px; right: 7px; width: 8px; height: 6px; background: #111; border-radius: 2px; }
+        .mini-cam-lens {
+        width: 22px; height: 22px; border-radius: 50%; background: #181818;
+        border: 2.5px solid #333; position: relative; z-index: 2;
+        }
+        .mini-cam-lens::after {
+        content: ''; position: absolute; inset: 5px; border-radius: 50%;
+        background: radial-gradient(circle at 30% 30%, #3b82f6, #0f172a 70%);
+        }
+        .mini-cam-label {
+        position: absolute; bottom: 4px; right: 5px; font-size: 6px; font-weight: 800;
+        letter-spacing: 0.4px; text-transform: uppercase; padding: 1px 3px; border-radius: 2px;
+        }
+
+        /* --- CAMERA SHELF DRAWER --- */
+        #shelf-overlay {
+        position: fixed; inset: 0; background: rgba(14, 14, 16, 0.8);
+        backdrop-filter: blur(4px); display: none; flex-direction: column; justify-content: flex-end; z-index: 999;
+        }
+        .shelf-drawer {
+        background: #202023; border-top: 1px solid #35353a; border-radius: 20px 20px 0 0;
+        padding: 20px 0 32px; animation: slideUp 0.25s ease-out;
+        }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+        .shelf-header { display: flex; justify-content: space-between; align-items: center; padding: 0 20px 16px; }
+        .shelf-header h3 { font-size: 13px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #a8a49c; }
+        #close-shelf { background: none; border: none; color: #82807a; font-size: 24px; cursor: pointer; line-height: 1; }
+
+        .shelf-scroll {
+        display: flex; gap: 18px; overflow-x: auto; padding: 10px 24px 18px;
+        scroll-snap-type: x mandatory; scrollbar-width: none;
+        }
+        .shelf-scroll::-webkit-scrollbar { display: none; }
+
+        .cam-slot {
+        scroll-snap-align: center; flex: 0 0 165px; display: flex; flex-direction: column; align-items: center;
+        cursor: pointer; transition: transform 0.2s;
+        }
+        .cam-slot:active { transform: scale(0.96); }
+
+        .disp-body {
+        width: 160px; height: 96px; border-radius: 12px; position: relative;
+        box-shadow: 0 10px 20px rgba(0,0,0,0.6), inset 0 1px 1px rgba(255,255,255,0.25);
+        display: flex; align-items: center; justify-content: center;
+        border: 2px solid transparent; transition: border-color 0.2s, transform 0.2s;
+        }
+        .cam-slot.active .disp-body { border-color: #ff9f1c; transform: translateY(-4px); }
+
+        .disp-grip {
+        position: absolute; left: 10px; top: 14px; bottom: 14px; width: 22px;
+        background: repeating-linear-gradient(0deg, rgba(0,0,0,0.4), rgba(0,0,0,0.4) 3px, transparent 3px, transparent 6px);
+        border-radius: 4px;
+        }
+        .disp-flash { position: absolute; top: 10px; left: 42px; width: 24px; height: 14px; background: #e0f2fe; border-radius: 3px; border: 1px solid #333; }
+        .disp-vf { position: absolute; top: 10px; right: 16px; width: 18px; height: 14px; background: #111; border-radius: 3px; border: 1px solid #444; }
+        .disp-lens {
+        width: 44px; height: 44px; border-radius: 50%; background: #181818;
+        border: 4px solid #333; box-shadow: inset 0 0 8px #000; position: relative; z-index: 2;
+        }
+        .disp-lens::after {
+        content: ''; position: absolute; inset: 10px; border-radius: 50%;
+        background: radial-gradient(circle at 30% 30%, #3b82f6, #0f172a 70%);
+        }
+        .disp-label {
+        position: absolute; bottom: 8px; right: 10px; font-size: 9px; font-weight: 800;
+        letter-spacing: 0.8px; text-transform: uppercase; padding: 2px 5px; border-radius: 3px;
+        }
+
+        /* Dark Brushed Metal Shelf */
+        .shelf-plank { height: 6px; background: #2c2c30; border-top: 1px solid #3f3f45; margin: 0 16px; border-radius: 3px; box-shadow: 0 4px 10px rgba(0,0,0,0.7); }
+        .cam-name { margin-top: 10px; font-size: 13px; font-weight: 700; color: #ede8dc; }
+        .cam-desc { font-size: 11px; color: #82807a; margin-top: 2px; }
+
+        /* Rolls Gallery Page (Photo Lab Feel) */
+        #rolls-list { padding: 16px; display: flex; flex-direction: column; gap: 18px; }
+        .roll-card {
+        background: #202023;
+        border-radius: 12px;
+        padding: 16px;
+        border: 1px solid #303034;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        .roll-header { display: flex; justify-content: space-between; align-items: center; }
+        .roll-title { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 15px; font-weight: 700; color: #ede8dc; }
+        .roll-count { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #82807a; margin-top: 2px; }
+        
+        .developing-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        background: #18181a;
+        border: 1px dashed #6b5230;
+        color: #ff9f1c;
+        padding: 6px 10px;
+        border-radius: 4px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.9px;
+        text-transform: uppercase;
+        }
+
+        /* Subtle analog red indicator dot instead of an emoji */
+        .developing-badge::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #ff9f1c;
+        box-shadow: 0 0 6px rgba(255, 159, 28, 0.7);
+        }
+        .download-btn {
+        background: #ff9f1c; color: #18181a; border: none;
+        padding: 8px 14px; border-radius: 8px; font-weight: 800; font-size: 12px;
+        letter-spacing: 0.4px; text-transform: uppercase; cursor: pointer;
+        }
+        
+        /* Matte Print Border on Developed Photos */
+        .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+        .photo-grid img {
+        width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 3px;
+        border: 2px solid #dcd6c8; background: #111;
+        }
+        .empty-state { text-align: center; color: #82807a; margin-top: 40px; font-size: 14px; }
+
+        /* --- LANDSCAPE / SIDEWAYS LAYOUT --- */
+        @media (orientation: landscape) {
+        body { flex-direction: row; }
+        nav {
+            flex-direction: column; width: 78px;
+            border-bottom: none; border-right: 1px solid #303034;
+        }
+        nav button { padding: 14px 6px; font-size: 11px; }
+        nav button.active { border-bottom: none; border-right: 3px solid #ff9f1c; }
+        #view-camera.active { flex-direction: row; }
+        .controls {
+            flex-direction: column-reverse; width: 112px; height: 100%;
+            padding: 20px 12px; border-top: none; border-left: 1px solid #303034;
+            justify-content: space-between;
+        }
+        #shutter { width: 64px; height: 64px; }
+            .control-btn { min-width: 70px; padding: 8px 10px; }
+            .shelf-drawer { padding: 14px 0 20px; }
+            .shelf-scroll { padding: 6px 24px 12px; }
+        }
+    </style>
 </head>
 <body>
 
@@ -64,21 +297,25 @@
 
   <!-- PAGE 1: CAMERA -->
   <section id="view-camera" class="view active">
-    <div id="camera-container">
+        <div id="camera-container">
       <video id="video" autoplay playsinline style="display:none;"></video>
       <canvas id="viewfinder"></canvas>
       <div id="flash"></div>
     </div>
+
     <div class="controls">
-      <div class="camera-switcher">
-        <button class="cam-btn active" data-cam="regular">Regular</button>
-        <button class="cam-btn" data-cam="lowres">Low-Res</button>
-        <button class="cam-btn" data-cam="warm">Warm Disposable</button>
-      </div>
-      <div class="shutter-row">
-        <div style="width: 60px;"></div>
-        <button id="shutter" aria-label="Take Photo"></button>
-        <button id="flip-btn">Flip</button>
+      <button id="open-shelf-btn" aria-label="Switch Camera"></button>
+      <button id="shutter" aria-label="Take Photo"></button>
+      <button id="flip-btn" class="control-btn">Flip</button>
+    </div>
+    <div id="shelf-overlay">
+      <div class="shelf-drawer">
+        <div class="shelf-header">
+          <h3>Pick a Camera</h3>
+          <button id="close-shelf">&times;</button>
+        </div>
+        <div id="shelf-scroll" class="shelf-scroll"></div>
+        <div class="shelf-plank"></div>
       </div>
     </div>
   </section>
@@ -88,6 +325,7 @@
     <div id="rolls-list"></div>
   </section>
 
+  <script src="cameras.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

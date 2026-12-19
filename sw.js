@@ -1,5 +1,5 @@
-const CACHE_NAME = '9am-roll-v1';
-const ASSETS = ['./', './index.html', './app.js', './manifest.json'];
+const CACHE_NAME = 'click-v3';
+const ASSETS = ['./', './index.html', './cameras.js', './app.js', './manifest.json'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)));
