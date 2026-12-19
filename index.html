@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#111111" />
+  <title>9AM Roll</title>
+  <link rel="manifest" href="manifest.json" />
+  <script src="https://cloudflare.com"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { background: #111; color: #fff; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+    
+    /* Navigation */
+    nav { display: flex; background: #1a1a1a; border-bottom: 1px solid #333; }
+    nav button { flex: 1; padding: 14px; background: none; border: none; color: #888; font-weight: 600; font-size: 15px; cursor: pointer; }
+    nav button.active { color: #ff9f1c; border-bottom: 2px solid #ff9f1c; }
+
+    /* Views */
+    .view { display: none; flex: 1; flex-direction: column; overflow-y: auto; }
+    .view.active { display: flex; }
+
+    /* Camera Page */
+    #camera-container { position: relative; flex: 1; background: #000; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    #viewfinder { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+
+    #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity 0.15s ease-out; }
+    
+    .controls { background: #1a1a1a; padding: 16px; display: flex; flex-direction: column; gap: 16px; align-items: center; }
+    .camera-switcher { display: flex; gap: 8px; background: #262626; padding: 4px; border-radius: 20px; }
+    .cam-btn { padding: 8px 14px; border-radius: 16px; border: none; background: transparent; color: #aaa; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .cam-btn.active { background: #ff9f1c; color: #111; }
+
+    .shutter-row { display: flex; align-items: center; justify-content: space-around; width: 100%; }
+    #shutter { width: 68px; height: 68px; border-radius: 50%; border: 4px solid #fff; background: #ff9f1c; cursor: pointer; }
+    #shutter:active { transform: scale(0.92); }
+    #flip-btn { background: #262626; color: #fff; border: none; padding: 10px 14px; border-radius: 12px; font-size: 13px; cursor: pointer; }
+
+    /* Rolls Gallery Page */
+    #rolls-list { padding: 16px; display: flex; flex-direction: column; gap: 20px; }
+    .roll-card { background: #1c1c1c; border-radius: 12px; padding: 16px; border: 1px solid #2e2e2e; }
+    .roll-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .roll-title { font-size: 16px; font-weight: 700; }
+    .roll-count { font-size: 13px; color: #aaa; }
+    
+    .developing-badge { display: inline-flex; align-items: center; gap: 6px; background: #2a2115; color: #ff9f1c; padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; }
+    .download-btn { background: #ff9f1c; color: #111; border: none; padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; }
+    
+    .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; }
+    .photo-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; }
+    .empty-state { text-align: center; color: #777; margin-top: 40px; }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <button id="nav-camera" class="active">Camera</button>
+    <button id="nav-rolls">Film Rolls</button>
+  </nav>
+
+  <!-- PAGE 1: CAMERA -->
+  <section id="view-camera" class="view active">
+    <div id="camera-container">
+      <video id="video" autoplay playsinline style="display:none;"></video>
+      <canvas id="viewfinder"></canvas>
+      <div id="flash"></div>
+    </div>
+    <div class="controls">
+      <div class="camera-switcher">
+        <button class="cam-btn active" data-cam="regular">Regular</button>
+        <button class="cam-btn" data-cam="lowres">Low-Res</button>
+        <button class="cam-btn" data-cam="warm">Warm Disposable</button>
+      </div>
+      <div class="shutter-row">
+        <div style="width: 60px;"></div>
+        <button id="shutter" aria-label="Take Photo"></button>
+        <button id="flip-btn">Flip</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 2: FILM ROLLS GALLERY -->
+  <section id="view-rolls" class="view">
+    <div id="rolls-list"></div>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>
