@@ -55,7 +55,11 @@ async function startCamera() {
   stopCamera();
   try {
     stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: facingMode },
+      video: {
+        facingMode: facingMode,
+        width: { ideal: 1920 },
+        height: { ideal: 1080 }
+      },
       audio: false
     });
     video.srcObject = stream;
@@ -174,7 +178,7 @@ document.getElementById('shutter').onclick = () => {
 
     const tx = db.transaction('photos', 'readwrite');
     tx.objectStore('photos').add(photoRecord);
-  }, 'image/jpeg', 0.85);
+    }, 'image/jpeg', 0.95);
 };
 
 // --- GALLERY & 9AM DEVELOPING LOGIC ---
