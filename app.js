@@ -188,6 +188,67 @@ sgCtx.drawImage(grainCanvas, 0, 0);
 
 const grainPattern = ctx.createPattern(softGrainCanvas, 'repeat');
 
+// Helper: Bakes brightness, contrast, saturate, sepia & hue-rotate onto pixels (works on iOS Safari!)
+function applyPixelColorGrade(ctx, width, height, filterStr) {
+  if (!filterStr || filterStr === 'none') return;
+
+  // Detect if browser natively supports ctx.filter (Chrome/Android/Desktop)
+  const testCanvas = document.createElement('canvas');
+  const testCtx = testCanvas.getContext('2d');
+  if (typeof testCtx.filter === 'string') {
+    // Native support works—no manual pixel loop needed
+    return;
+  }
+
+  // Fallback for iOS Safari: parse filter values and apply to pixels directly
+  const getVal = (name, def) => {
+    const match = filterStr.match(new RegExp(`${name}\\(([^)]+)\\)`));
+    if (!match) return def;
+    const raw = match[1].trim();
+    return raw.endsWith('%') ? parseFloat(raw) / 100 : parseFloat(raw);
+  };
+
+  const brightness = getVal('brightness', 1);
+  const contrast = getVal('contrast', 1);
+  const saturate = getVal('saturate', 1);
+  const sepia = getVal('sepia', 0);
+
+  const imgData = ctx.getImageData(0, 0, width, height);
+  const d = imgData.data;
+
+  for (let i = 0; i < d.length; i += 4) {
+    let r = d[i] * brightness;
+    let g = d[i + 1] * brightness;
+    let b = d[i + 2] * brightness;
+
+    // Contrast
+    r = (r - 128) * contrast + 128;
+    g = (g - 128) * contrast + 128;
+    b = (b - 128) * contrast + 128;
+
+    // Saturation
+    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+    r = lum + (r - lum) * saturate;
+    g = lum + (g - lum) * saturate;
+    b = lum + (b - lum) * saturate;
+
+    // Sepia
+    if (sepia > 0) {
+      const sr = r * 0.393 + g * 0.769 + b * 0.189;
+      const sg = r * 0.349 + g * 0.686 + b * 0.168;
+      const sb = r * 0.272 + g * 0.534 + b * 0.131;
+      r = r * (1 - sepia) + sr * sepia;
+      g = g * (1 - sepia) + sg * sepia;
+      b = b * (1 - sepia) + sb * sepia;
+    }
+
+    d[i] = Math.max(0, Math.min(255, r));
+    d[i + 1] = Math.max(0, Math.min(255, g));
+    d[i + 2] = Math.max(0, Math.min(255, b));
+  }
+  ctx.putImageData(imgData, 0, 0);
+}
+
 function renderLivePreview() {
   if (!stream || video.readyState < 2) {
     animationFrameId = requestAnimationFrame(renderLivePreview);
@@ -203,43 +264,42 @@ function renderLivePreview() {
     canvas.height = height;
   }
 
+  // Hardware-accelerated CSS filter on the visible canvas so iOS Safari shows live filters at 60fps
+  canvas.style.filter = activeCamera.cssFilter || 'none';
+
   ctx.save();
   ctx.imageSmoothingEnabled = scale >= 1;
 
-  // Mirror selfie camera in preview AND final capture
   if (facingMode === 'user') {
     ctx.translate(width, 0);
     ctx.scale(-1, 1);
   }
 
-  // 1. Base color grading
-  ctx.filter = activeCamera.cssFilter || 'none';
+  // 1. Draw base camera frame
   ctx.drawImage(video, 0, 0, width, height);
-  ctx.filter = 'none';
 
-  // 1b. Optical Light Bloom / Halation (makes bright bulbs & highlights glow)
+  // Restore selfie mirror transform BEFORE bloom, tint, vignette, and grain
+  ctx.restore();
+  ctx.save();
+
+  // 1b. Optical Light Bloom (drawn AFTER ctx.restore() so it is NEVER double-mirrored!)
   if (activeCamera.bloom > 0) {
-    ctx.save();
     ctx.globalCompositeOperation = 'screen';
     ctx.globalAlpha = activeCamera.bloom;
-    ctx.filter = 'blur(10px) brightness(1.25) saturate(1.5)';
     ctx.drawImage(canvas, 0, 0, width, height);
-    ctx.restore();
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
   }
 
-  // 2. Subtle film emulsion tint
+  // 2. Film emulsion tint
   if (activeCamera.tintOverlay) {
     ctx.globalCompositeOperation = activeCamera.blendMode || 'source-over';
     ctx.fillStyle = activeCamera.tintOverlay;
     ctx.fillRect(0, 0, width, height);
-    ctx.globalCompositeOperation = 'source-over'; // Reset back to normal
+    ctx.globalCompositeOperation = 'source-over';
   }
 
-  // Restore transform so vignette & date stamp are never mirrored on selfies
-  ctx.restore();
-  ctx.save();
-
-  // 3. Plastic disposable lens vignette (darkened corners)
+  // 3. Optical vignette
   if (activeCamera.vignette > 0) {
     const grad = ctx.createRadialGradient(
       width / 2, height / 2, width * 0.28,
@@ -251,7 +311,7 @@ function renderLivePreview() {
     ctx.fillRect(0, 0, width, height);
   }
 
-  // 4. Subtle silver-halide film grain
+  // 4. Soft film grain
   if (activeCamera.grain > 0 && grainPattern) {
     ctx.globalAlpha = activeCamera.grain;
     ctx.globalCompositeOperation = 'overlay';
@@ -261,7 +321,7 @@ function renderLivePreview() {
     ctx.globalCompositeOperation = 'source-over';
   }
 
-  // 5. Classic glowing orange 90s quartz date stamp
+  // 5. Optional date stamp
   if (activeCamera.dateStamp) {
     const now = new Date();
     const yr = String(now.getFullYear()).slice(-2);
@@ -296,7 +356,21 @@ document.getElementById('shutter').onclick = () => {
   flash.style.opacity = '1';
   setTimeout(() => flash.style.opacity = '0', 150);
 
-  canvas.toBlob((blob) => {
+  // Copy current viewfinder frame to an export canvas so iOS Safari bakes CSS filters into the saved photo
+  const exportCanvas = document.createElement('canvas');
+  exportCanvas.width = canvas.width;
+  exportCanvas.height = canvas.height;
+  const eCtx = exportCanvas.getContext('2d');
+
+  if (typeof eCtx.filter === 'string') {
+    eCtx.filter = activeCamera.cssFilter || 'none';
+    eCtx.drawImage(canvas, 0, 0);
+  } else {
+    eCtx.drawImage(canvas, 0, 0);
+    applyPixelColorGrade(eCtx, exportCanvas.width, exportCanvas.height, activeCamera.cssFilter);
+  }
+
+  exportCanvas.toBlob((blob) => {
     const now = new Date();
     const dateKey = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
     
@@ -316,6 +390,7 @@ document.getElementById('shutter').onclick = () => {
     tx.objectStore('photos').add(photoRecord);
   }, 'image/jpeg', 0.95);
 };
+
 
 // --- GALLERY & 9AM DEVELOPING LOGIC ---
 function renderRolls() {

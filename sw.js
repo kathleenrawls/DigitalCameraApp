@@ -1,4 +1,4 @@
-const CACHE_NAME = 'click-v3';
+const CACHE_NAME = 'click-v4';
 const ASSETS = ['./', './index.html', './cameras.js', './app.js', './manifest.json'];
 
 self.addEventListener('install', (e) => {
